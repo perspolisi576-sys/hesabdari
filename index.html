@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حسابداری شخصی</title>
+<style>
+/* ---------- رنگ‌ها: برای تغییر ظاهر، این مقادیر را عوض کن ---------- */
+:root{
+  --bg:#070b14;
+  --head:#14203a;
+  --card:#111827;
+  --card2:#0f1a2e;
+  --text:#e5e7eb;
+  --muted:#94a3b8;
+  --green:#2e9e5b;
+  --red:#d64545;
+  --blue:#2563eb;
+  --border:#1f2a40;
+  --in-text:#4ade80;
+  --out-text:#f87171;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Vazirmatn,sans-serif;background:var(--bg);color:var(--text);padding-bottom:84px;min-height:100vh}
+header{background:var(--head);padding:16px 18px;border-radius:0 0 18px 18px}
+header h1{margin:0;font-size:20px}
+header small{color:var(--muted)}
+main{padding:16px;max-width:720px;margin:auto}
+.month{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);margin-bottom:14px;font-family:inherit;font-size:15px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.card.wide{grid-column:span 2}
+.card .label{color:var(--muted);font-size:13px}
+.card .value{font-size:20px;font-weight:bold;margin-top:6px;direction:ltr;text-align:right}
+.card.in .value{color:var(--in-text)}
+.card.out .value{color:var(--out-text)}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;color:#fff;padding:12px;font-size:15px}
+.btn-add{width:100%;background:var(--blue);margin:14px 0}
+.btn-in{background:var(--green)}
+.btn-cancel{background:#374151}
+.btn-del{background:transparent;color:var(--out-text);padding:4px 8px;font-size:13px}
+h3{margin:18px 0 10px;font-size:16px}
+.tx{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tx .title{font-weight:bold}
+.tx .date{color:var(--muted);font-size:12px;margin-top:4px}
+.amt{direction:ltr;font-weight:bold;white-space:nowrap}
+.amt.in{color:var(--in-text)}
+.amt.out{color:var(--out-text)}
+.empty{color:var(--muted);text-align:center;padding:30px}
+.item-report{margin-bottom:10px}
+.item-report .top{display:flex;justify-content:space-between;font-size:14px}
+.bar{height:10px;background:#1e293b;border-radius:6px;overflow:hidden;margin-top:6px}
+.bar div{height:100%}
+.view{display:none}
+.view.show{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--head);display:flex;justify-content:space-around;padding:8px;gap:6px}
+nav button{background:transparent;color:var(--muted);flex:1;padding:10px;font-size:14px}
+nav button.active{background:#1e2b4a;color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.form{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:420px}
+.form h2{margin:0 0 14px;font-size:18px}
+.form label.lbl{display:block;color:var(--muted);font-size:13px;margin:12px 0 4px}
+.form input[type=text],.form input[type=number],.form input[type=date]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-family:inherit;font-size:15px}
+.types{display:flex;gap:8px}
+.types label{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;cursor:pointer}
+.types input{display:none}
+.types label:has(input:checked){border-color:var(--blue);background:#1e2b4a;font-weight:bold}
+.field-row{display:flex;gap:8px;align-items:center}
+.field-row input{flex:1;min-width:0}
+.sel{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-family:inherit;font-size:15px}
+.month-row{margin-bottom:14px}
+.month-row .sel{background:var(--card)}
+.mic{background:#1e2b4a;color:#fff;padding:10px 12px;font-size:18px;flex-shrink:0;line-height:1}
+.mic.rec{background:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%{opacity:1}50%{opacity:.5}100%{opacity:1}}
+.hint{color:var(--muted);font-size:12px;margin-top:8px;min-height:16px}
+.form textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-family:inherit;font-size:15px;resize:vertical}
+.note{color:var(--muted);font-size:13px;margin-top:6px;white-space:pre-wrap}
+.form .row{display:flex;gap:8px;margin-top:18px}
+.form .row button{flex:1}
+.ptabs{display:flex;gap:6px;margin-bottom:12px}
+.ptab{flex:1;background:var(--card);color:var(--muted);border:1px solid var(--border);padding:9px 4px;font-size:14px}
+.ptab.active{background:#1e2b4a;color:#fff;border-color:var(--blue)}
+.pnav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.pnav .plabel{flex:1;text-align:center;font-weight:bold;font-size:15px}
+.pbtn{background:#1e2b4a;padding:8px 12px;font-size:14px}
+.sbox{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.sbox input[type=text],.sbox input[type=number]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-size:15px}
+.srow{display:flex;gap:6px}
+.scount{color:var(--muted);font-size:13px}
+.chartbox{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:6px}
+.legend{display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:4px;vertical-align:middle}
+#chart svg{display:block}
+.tags{color:#60a5fa;font-size:12px;margin-top:4px;direction:rtl}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>حسابداری شخصی</h1>
+  <small>ثبت ورودی و خروجی کارت</small>
+</header>
+
+<main>
+  <div class="field-row month-row">
+    <select id="mSel" class="sel"></select>
+    <select id="ySel" class="sel"></select>
+  </div>
+
+  <!-- خانه -->
+  <section class="view show" id="view-home">
+    <div class="cards">
+      <div class="card in"><div class="label">جمع ورودی</div><div class="value" id="sumIn">-</div></div>
+      <div class="card out"><div class="label">جمع خروجی</div><div class="value" id="sumOut">-</div></div>
+      <div class="card wide"><div class="label">مانده ماه</div><div class="value" id="sumBal">-</div></div>
+    </div>
+    <button class="btn-add" onclick="openForm()">+ ثبت تراکنش</button>
+    <h3>آخرین تراکنش‌ها</h3>
+    <div id="recent"></div>
+  </section>
+
+  <!-- تراکنش‌ها -->
+  <section class="view" id="view-list">
+    <div class="sbox">
+      <div class="field-row">
+        <input type="text" id="sQuery" placeholder="جستجو در عنوان، یادداشت یا #هشتگ..." oninput="renderList()">
+        <button type="button" class="mic" id="micSearch" onclick="toggleVoice('search')" title="ورودی صوتی">🎤</button>
+      </div>
+      <div class="srow">
+        <select id="sType" class="sel" onchange="renderList()">
+          <option value="">ورودی و خروجی</option>
+          <option value="in">فقط ورودی</option>
+          <option value="out">فقط خروجی</option>
+        </select>
+        <select id="sMonth" class="sel" onchange="renderList()"></select>
+        <select id="sYear" class="sel" onchange="renderList()"></select>
+      </div>
+      <input type="number" id="sAmount" placeholder="مبلغ دقیق (اختیاری)" inputmode="numeric" oninput="renderList()">
+      <div class="scount" id="sCount"></div>
+      <div class="hint" id="sHint"></div>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <!-- گزارش -->
+  <section class="view" id="view-report">
+    <div class="ptabs">
+      <button class="ptab" onclick="setPeriod('day',this)">روزانه</button>
+      <button class="ptab" onclick="setPeriod('week',this)">هفتگی</button>
+      <button class="ptab active" onclick="setPeriod('month',this)">ماهانه</button>
+      <button class="ptab" onclick="setPeriod('year',this)">سالانه</button>
+    </div>
+    <div class="pnav">
+      <button class="pbtn" onclick="stepPeriod(-1)">قبلی</button>
+      <div class="plabel" id="plabel">-</div>
+      <button class="pbtn" onclick="stepPeriod(1)">بعدی</button>
+    </div>
+    <div class="cards">
+      <div class="card in"><div class="label">جمع ورودی</div><div class="value" id="rIn">-</div></div>
+      <div class="card out"><div class="label">جمع خروجی</div><div class="value" id="rOut">-</div></div>
+      <div class="card wide"><div class="label">مانده دوره</div><div class="value" id="rBal">-</div></div>
+      <div class="card wide"><div class="label">تعداد تراکنش‌ها</div><div class="value" id="rCount" style="direction:rtl">-</div></div>
+    </div>
+    <div class="chartbox">
+      <div class="legend"><span><i style="background:#4ade80"></i>ورودی</span><span><i style="background:#f87171"></i>خروجی</span></div>
+      <div id="chart"></div>
+    </div>
+    <h3>ورودی‌ها به تفکیک عنوان</h3>
+    <div id="inReport"></div>
+    <h3>خروجی‌ها به تفکیک عنوان</h3>
+    <div id="outReport"></div>
+  </section>
+</main>
+
+<!-- فرم ثبت -->
+<div class="modal" id="modal">
+  <div class="form">
+    <h2>ثبت تراکنش جدید</h2>
+    <div class="types">
+      <label><input type="radio" name="type" value="in" checked>ورودی</label>
+      <label><input type="radio" name="type" value="out">خروجی</label>
+    </div>
+
+    <label class="lbl" for="fTitle">عنوان</label>
+    <div class="field-row">
+      <input type="text" id="fTitle" placeholder="مثلاً حقوق، خرید، قبض برق">
+      <button type="button" class="mic" id="micTitle" onclick="toggleVoice('title')" title="ورودی صوتی">🎤</button>
+    </div>
+
+    <label class="lbl" for="fAmount">مبلغ (تومان)</label>
+    <div class="field-row">
+      <input type="number" id="fAmount" min="0" inputmode="numeric" placeholder="0">
+      <button type="button" class="mic" id="micAmount" onclick="toggleVoice('amount')" title="ورودی صوتی">🎤</button>
+    </div>
+
+    <label class="lbl">تاریخ (شمسی)</label>
+    <div class="field-row">
+      <select id="fDay" class="sel"></select>
+      <select id="fMonth" class="sel"></select>
+      <select id="fYear" class="sel"></select>
+    </div>
+
+    <label class="lbl" for="fNote">یادداشت (اختیاری)</label>
+    <textarea id="fNote" rows="2" placeholder="توضیح کوتاه درباره‌ی این تراکنش"></textarea>
+
+    <label class="lbl" for="fTags">هشتگ‌ها (اختیاری)</label>
+    <input type="text" id="fTags" placeholder="مثلاً #خرید #قبض">
+
+    <div class="hint" id="voiceHint"></div>
+
+    <div class="row">
+      <button class="btn-cancel" onclick="closeForm()">انصراف</button>
+      <button class="btn-in" onclick="saveTx()">ذخیره</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="show('home',this)">خانه</button>
+  <button onclick="show('list',this)">تراکنش‌ها</button>
+  <button onclick="show('report',this)">گزارش</button>
+</nav>
+
+<script>
+const JMONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const JFMT = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric' });
+
+// 'YYYY-MM-DD' (میلادی) -> [سال، ماه، روز] شمسی
+function toJalali(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const parts = JFMT.formatToParts(new Date(y, m - 1, d));
+  const g = t => Number(parts.find(p => p.type === t).value);
+  return [g('year'), g('month'), g('day')];
+}
+
+// [سال، ماه، روز] شمسی -> 'YYYY-MM-DD' میلادی، یا null اگر تاریخ وجود نداشته باشد
+function fromJalali(jy, jm, jd) {
+  const start = new Date(jy + 621, 0, 1);
+  for (let i = 0; i < 460; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const [y, m, dd] = toJalali(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+    if (y === jy && m === jm && dd === jd) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+  }
+  return null;
+}
+
+/* ---------- ذخیره‌سازی: کلید داده در مرورگر ---------- */
+const KEY = 'hesabdari-personal-v1';
+let txs = [];
+try { txs = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { txs = []; }
+
+const modal = document.getElementById('modal');
+
+function save() { localStorage.setItem(KEY, JSON.stringify(txs)); }
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtN(n) { return Number(n).toLocaleString('fa-IR') + ' تومان'; }
+
+function persianDate(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric' })
+    .format(new Date(y, m - 1, d));
+}
+
+function selectedJalali() {
+  return [Number(document.getElementById('ySel').value), Number(document.getElementById('mSel').value)];
+}
+
+function monthTxs() {
+  const [jy, jm] = selectedJalali();
+  return txs
+    .filter(t => { const [y, m] = toJalali(t.date); return y === jy && m === jm; })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+}
+
+function fillMonthYearSelectors(jy, jm) {
+  const mSel = document.getElementById('mSel');
+  const ySel = document.getElementById('ySel');
+  mSel.innerHTML = JMONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+  ySel.innerHTML = '';
+  for (let y = jy - 5; y <= jy + 2; y++) ySel.innerHTML += `<option value="${y}">${y.toLocaleString('fa-IR', { useGrouping: false })}</option>`;
+  mSel.value = jm;
+  ySel.value = jy;
+}
+
+function fillDateSelectors(jy, jm, jd) {
+  const dSel = document.getElementById('fDay');
+  const mSel = document.getElementById('fMonth');
+  const ySel = document.getElementById('fYear');
+  dSel.innerHTML = '';
+  for (let d = 1; d <= 31; d++) dSel.innerHTML += `<option value="${d}">${d}</option>`;
+  mSel.innerHTML = JMONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+  ySel.innerHTML = '';
+  for (let y = jy - 3; y <= jy + 3; y++) ySel.innerHTML += `<option value="${y}">${y}</option>`;
+  dSel.value = jd;
+  mSel.value = jm;
+  ySel.value = jy;
+}
+
+function sums(list) {
+  let i = 0, o = 0;
+  list.forEach(t => { if (t.type === 'in') i += t.amount; else o += t.amount; });
+  return { i, o, b: i - o };
+}
+
+function txHTML(t) {
+  const sign = t.type === 'in' ? '+' : '-';
+  return `<div class="tx">
+    <div><div class="title">${esc(t.title)}</div><div class="date">${persianDate(t.date)}</div>${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}${(t.tags && t.tags.length) ? `<div class="tags">${t.tags.map(g => '#' + esc(g)).join(' ')}</div>` : ''}</div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span class="amt ${t.type}">${sign}${Number(t.amount).toLocaleString('fa-IR')}</span>
+      <button class="btn-del" onclick="del(${t.id})">حذف</button>
+    </div>
+  </div>`;
+}
+
+function group(list, type) {
+  const map = {};
+  list.filter(t => t.type === type).forEach(t => { map[t.title] = (map[t.title] || 0) + t.amount; });
+  return Object.entries(map).sort((a, b) => b[1] - a[1]);
+}
+
+function barsHTML(arr, total, color) {
+  if (!arr.length) return '<div class="empty">موردی نیست</div>';
+  return arr.map(([k, v]) => `
+    <div class="item-report">
+      <div class="top"><span>${esc(k)}</span><span class="amt">${v.toLocaleString('fa-IR')}</span></div>
+      <div class="bar"><div style="width:${total ? Math.round(v / total * 100) : 0}%;background:${color}"></div></div>
+    </div>`).join('');
+}
+
+function render() {
+  const list = monthTxs();
+  const s = sums(list);
+
+  document.getElementById('sumIn').textContent = fmtN(s.i);
+  document.getElementById('sumOut').textContent = fmtN(s.o);
+  document.getElementById('sumBal').textContent = fmtN(s.b);
+
+  document.getElementById('recent').innerHTML =
+    list.slice(0, 5).map(txHTML).join('') || '<div class="empty">تراکنشی برای این ماه ثبت نشده</div>';
+  renderList();
+
+  renderReport();
+}
+
+/* ---------- گزارش: روزانه، هفتگی، ماهانه، سالانه ---------- */
+let rPeriod = 'month';
+let rRef = todayStr();
+
+function isoOf(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function addDays(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return isoOf(new Date(y, m - 1, d + n));
+}
+
+function lastDayOfJMonth(jy, jm) {
+  for (let d = 31; d >= 29; d--) { if (fromJalali(jy, jm, d)) return d; }
+  return 29;
+}
+
+function periodRange() {
+  const [jy, jm] = toJalali(rRef);
+  if (rPeriod === 'day') return { start: rRef, end: rRef };
+  if (rPeriod === 'week') {
+    const [y, m, d] = rRef.split('-').map(Number);
+    const back = (new Date(y, m - 1, d).getDay() + 1) % 7; // هفته از شنبه شروع می‌شود
+    const start = addDays(rRef, -back);
+    return { start, end: addDays(start, 6) };
+  }
+  if (rPeriod === 'month') {
+    return { start: fromJalali(jy, jm, 1), end: fromJalali(jy, jm, lastDayOfJMonth(jy, jm)) };
+  }
+  return { start: fromJalali(jy, 1, 1), end: fromJalali(jy, 12, lastDayOfJMonth(jy, 12)) };
+}
+
+function periodLabel(r) {
+  const [jy, jm] = toJalali(rRef);
+  if (rPeriod === 'day') return persianDate(rRef);
+  if (rPeriod === 'week') return persianDate(r.start) + ' تا ' + persianDate(r.end);
+  if (rPeriod === 'month') return JMONTHS[jm - 1] + ' ' + jy.toLocaleString('fa-IR', { useGrouping: false });
+  return 'سال ' + jy.toLocaleString('fa-IR', { useGrouping: false });
+}
+
+function renderReport() {
+  const r = periodRange();
+  const list = txs.filter(t => t.date >= r.start && t.date <= r.end);
+  const s = sums(list);
+  document.getElementById('plabel').textContent = periodLabel(r);
+  document.getElementById('rIn').textContent = fmtN(s.i);
+  document.getElementById('rOut').textContent = fmtN(s.o);
+  document.getElementById('rBal').textContent = fmtN(s.b);
+  document.getElementById('rCount').textContent = list.length.toLocaleString('fa-IR') + ' مورد';
+  document.getElementById('inReport').innerHTML = barsHTML(group(list, 'in'), s.i, 'var(--green)');
+  document.getElementById('outReport').innerHTML = barsHTML(group(list, 'out'), s.o, 'var(--red)');
+  renderChart(r, list);
+}
+
+function setPeriod(p, btn) {
+  rPeriod = p;
+  document.querySelectorAll('.ptab').forEach(b => b.classList.toggle('active', b === btn));
+  renderReport();
+}
+
+function stepPeriod(dir) {
+  if (rPeriod === 'day') rRef = addDays(rRef, dir);
+  else if (rPeriod === 'week') rRef = addDays(rRef, 7 * dir);
+  else {
+    const [jy, jm] = toJalali(rRef);
+    if (rPeriod === 'month') {
+      let y = jy, m = jm + dir;
+      if (m < 1) { m = 12; y--; }
+      if (m > 12) { m = 1; y++; }
+      rRef = fromJalali(y, m, 1);
+    } else {
+      rRef = fromJalali(jy + dir, 1, 1);
+    }
+  }
+  renderReport();
+}
+
+/* ---------- جستجو در تراکنش‌ها ---------- */
+function setupSearch() {
+  document.getElementById('sMonth').innerHTML =
+    '<option value="">همه ماه‌ها</option>' + JMONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+  const [jy] = toJalali(todayStr());
+  let opts = '<option value="">همه سال‌ها</option>';
+  for (let y = jy - 5; y <= jy + 1; y++) opts += `<option value="${y}">${y}</option>`;
+  document.getElementById('sYear').innerHTML = opts;
+}
+
+function renderList() {
+  const q = document.getElementById('sQuery').value.trim().toLowerCase();
+  const type = document.getElementById('sType').value;
+  const jm = document.getElementById('sMonth').value;
+  const jy = document.getElementById('sYear').value;
+  const amt = normDigits(document.getElementById('sAmount').value).replace(/[^0-9]/g, '');
+
+  const res = txs.filter(t => {
+    if (type && t.type !== type) return false;
+    if (q) {
+      const tagQ = q.startsWith('#') ? q.slice(1).trim() : null;
+      const tags = t.tags || [];
+      const inTags = tags.some(g => tagQ !== null ? g === tagQ : g.includes(q));
+      const inText = tagQ === null && ((t.title || '').toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q));
+      if (!inTags && !inText) return false;
+    }
+    if (amt && Number(t.amount) !== Number(amt)) return false;
+    if (jm || jy) {
+      const [y, m] = toJalali(t.date);
+      if (jy && y !== Number(jy)) return false;
+      if (jm && m !== Number(jm)) return false;
+    }
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+  document.getElementById('sCount').textContent = res.length.toLocaleString('fa-IR') + ' تراکنش پیدا شد';
+  document.getElementById('list').innerHTML =
+    res.map(txHTML).join('') || '<div class="empty">چیزی با این مشخصات پیدا نشد</div>';
+}
+
+/* ---------- نمودار گزارش ---------- */
+const WEEK_LETTERS = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+
+function dayNumber(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+}
+
+function renderChart(r, list) {
+  const box = document.getElementById('chart');
+  let n, labels, keyOf;
+
+  if (rPeriod === 'day') {
+    n = 1;
+    labels = [persianDate(rRef)];
+    keyOf = () => 0;
+  } else if (rPeriod === 'week') {
+    n = 7;
+    labels = WEEK_LETTERS;
+    keyOf = t => dayNumber(t.date) - dayNumber(r.start);
+  } else if (rPeriod === 'month') {
+    n = toJalali(r.end)[2];
+    labels = Array.from({ length: n }, (_, i) => (i + 1).toLocaleString('fa-IR'));
+    keyOf = t => toJalali(t.date)[2] - 1;
+  } else {
+    n = 12;
+    labels = JMONTHS.map((_, i) => (i + 1).toLocaleString('fa-IR'));
+    keyOf = t => toJalali(t.date)[1] - 1;
+  }
+
+  const inArr = new Array(n).fill(0);
+  const outArr = new Array(n).fill(0);
+  list.forEach(t => {
+    const k = keyOf(t);
+    if (k < 0 || k >= n) return;
+    if (t.type === 'in') inArr[k] += t.amount; else outArr[k] += t.amount;
+  });
+
+  const max = Math.max(1, ...inArr, ...outArr);
+  if (!list.length) { box.innerHTML = '<div class="empty">برای این دوره نموداری نیست</div>'; return; }
+
+  const W = 600, H = 230, padT = 12, padB = 30;
+  const chartH = H - padT - padB;
+  const bw = W / n;
+  const barW = Math.max(3, Math.min(bw * 0.38, 20));
+  const step = n > 12 ? Math.ceil(n / 10) : 1;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+  svg += `<line x1="0" x2="${W}" y1="${padT + chartH}" y2="${padT + chartH}" stroke="#1f2a40"/>`;
+  for (let i = 0; i < n; i++) {
+    const cx = i * bw + bw / 2;
+    const hIn = inArr[i] / max * chartH;
+    const hOut = outArr[i] / max * chartH;
+    if (hIn > 0) svg += `<rect x="${cx - barW}" y="${padT + chartH - hIn}" width="${barW}" height="${hIn}" rx="2" fill="#4ade80"><title>ورودی: ${inArr[i].toLocaleString('fa-IR')}</title></rect>`;
+    if (hOut > 0) svg += `<rect x="${cx}" y="${padT + chartH - hOut}" width="${barW}" height="${hOut}" rx="2" fill="#f87171"><title>خروجی: ${outArr[i].toLocaleString('fa-IR')}</title></rect>`;
+    if (i % step === 0 || i === n - 1) {
+      svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#94a3b8">${labels[i]}</text>`;
+    }
+  }
+  svg += '</svg>';
+  box.innerHTML = svg;
+}
+
+function show(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('show'));
+  document.getElementById('view-' + name).classList.add('show');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ---------- ورودی صوتی (Web Speech API) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+let activeField = null;
+const PERSIAN_DIGITS = {'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+
+function normDigits(s) { return s.replace(/[۰-۹٠-٩]/g, c => PERSIAN_DIGITS[c]); }
+
+function setHint(msg) {
+  const el = activeField === 'search' ? document.getElementById('sHint') : document.getElementById('voiceHint');
+  el.textContent = msg;
+}
+
+function stopVoice() {
+  if (recog) { try { recog.stop(); } catch (e) {} }
+}
+
+function toggleVoice(field) {
+  if (!SR) { document.getElementById(field === 'search' ? 'sHint' : 'voiceHint').textContent = 'این مرورگر ورودی صوتی را پشتیبانی نمی‌کند. از Chrome یا Edge استفاده کن.'; return; }
+
+  // اگر همین فیلد در حال ضبط است، ضبط را متوقف کن
+  if (activeField === field && recog) { stopVoice(); return; }
+  stopVoice();
+
+  recog = new SR();
+  recog.lang = 'fa-IR';
+  recog.interimResults = false;
+  recog.continuous = false;
+  activeField = field;
+
+  const ids = { title: ['micTitle', 'fTitle'], amount: ['micAmount', 'fAmount'], search: ['micSearch', 'sQuery'] }[field];
+  const btn = document.getElementById(ids[0]);
+  const input = document.getElementById(ids[1]);
+  btn.classList.add('rec');
+  setHint('در حال شنیدن... حرفت را بزن');
+
+  recog.onresult = e => {
+    let text = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
+    text = normDigits(text);
+    if (field === 'amount') {
+      const digits = text.replace(/[^0-9]/g, '');
+      if (digits) { input.value = digits; setHint(''); }
+      else setHint('مبلغ را به صورت عدد بگو، مثلاً «صد هزار»');
+    } else {
+      input.value = input.value ? input.value + ' ' + text : text;
+      setHint('');
+      if (field === 'search') renderList();
+    }
+  };
+
+  recog.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setHint('دسترسی میکروفون داده نشده. از تنظیمات مرورگر اجازه بده.');
+    else if (e.error === 'no-speech') setHint('صدایی شنیده نشد، دوباره امتحان کن');
+    else setHint('خطا در تشخیص صدا، دوباره تلاش کن');
+  };
+
+  recog.onend = () => {
+    btn.classList.remove('rec');
+    activeField = null;
+    recog = null;
+  };
+
+  try { recog.start(); }
+  catch (err) { setHint('شروع ضبط ممکن نشد، دوباره امتحان کن'); btn.classList.remove('rec'); activeField = null; recog = null; }
+}
+
+/* ---------- فرم ثبت ---------- */
+function openForm() {
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fAmount').value = '';
+  const [ty, tm, td] = toJalali(todayStr());
+  fillDateSelectors(ty, tm, td);
+  document.querySelector('input[name=type][value=in]').checked = true;
+  document.getElementById('fNote').value = '';
+  document.getElementById('fTags').value = '';
+  setHint('');
+  modal.classList.add('show');
+}
+
+function closeForm() {
+  stopVoice();
+  modal.classList.remove('show');
+}
+
+function parseTags(str) {
+  return [...new Set(
+    str.toLowerCase().split(/[\s#٫,،]+/).map(s => s.trim()).filter(Boolean)
+  )];
+}
+
+function saveTx() {
+  const title = document.getElementById('fTitle').value.trim();
+  const amount = Number(document.getElementById('fAmount').value);
+  const date = fromJalali(
+    Number(document.getElementById('fYear').value),
+    Number(document.getElementById('fMonth').value),
+    Number(document.getElementById('fDay').value)
+  );
+  const type = document.querySelector('input[name=type]:checked').value;
+
+  if (!title || !(amount > 0)) {
+    alert('عنوان و مبلغ (بزرگ‌تر از صفر) را کامل کن');
+    return;
+  }
+  if (!date) {
+    alert('تاریخ انتخاب‌شده معتبر نیست');
+    return;
+  }
+
+  const note = document.getElementById('fNote').value.trim();
+  const tags = parseTags(document.getElementById('fTags').value);
+  txs.push({ id: Date.now(), type, title, amount, date, note, tags });
+  save();
+  closeForm();
+  const [ty, tm] = toJalali(date);
+  fillMonthYearSelectors(ty, tm);
+  render();
+}
+
+function del(id) {
+  if (!confirm('این تراکنش حذف شود؟')) return;
+  txs = txs.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+{
+  const [ty, tm] = toJalali(todayStr());
+  fillMonthYearSelectors(ty, tm);
+}
+document.getElementById('mSel').onchange = render;
+document.getElementById('ySel').onchange = render;
+setupSearch();
+render();
+</script>
+</body>
+</html>

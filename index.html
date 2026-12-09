@@ -94,6 +94,15 @@ nav button.active{background:#1e2b4a;color:#fff}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:4px;vertical-align:middle}
 #chart svg{display:block}
 .tags{color:#60a5fa;font-size:12px;margin-top:4px;direction:rtl}
+.bkrow{display:flex;gap:8px}
+.bk{flex:1;background:#1e2b4a;color:#fff;padding:11px;font-size:14px}
+.lock{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.lock.show{display:flex}
+.lockbox{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:24px;width:100%;max-width:360px}
+.lockbox h2{margin:0 0 6px;font-size:18px}
+.lockbox input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-family:inherit;font-size:16px;margin-top:10px}
+.lockbox button{width:100%;margin-top:14px}
+.lockbox .hint{margin-top:10px;min-height:0}
 </style>
 </head>
 <body>
@@ -119,6 +128,17 @@ nav button.active{background:#1e2b4a;color:#fff}
     <button class="btn-add" onclick="openForm()">+ ثبت تراکنش</button>
     <h3>آخرین تراکنش‌ها</h3>
     <div id="recent"></div>
+
+    <h3>پشتیبان‌گیری</h3>
+    <div class="bkrow">
+      <button class="bk" onclick="exportBackup()">دانلود پشتیبان</button>
+      <button class="bk" onclick="document.getElementById('importFile').click()">بازیابی از پشتیبان</button>
+    </div>
+    <div class="bkrow" style="margin-top:8px">
+      <button class="bk" onclick="lockNow()">قفل برنامه</button>
+      <button class="bk" id="passBtn" onclick="changePass()">تغییر رمز</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden onchange="importBackup(this)">
   </section>
 
   <!-- تراکنش‌ها -->
@@ -214,6 +234,18 @@ nav button.active{background:#1e2b4a;color:#fff}
       <button class="btn-cancel" onclick="closeForm()">انصراف</button>
       <button class="btn-in" onclick="saveTx()">ذخیره</button>
     </div>
+  </div>
+</div>
+
+<div class="lock" id="lock">
+  <div class="lockbox">
+    <h2 id="lockTitle">ورود</h2>
+    <p class="hint" id="lockDesc"></p>
+    <input type="password" id="pass1" placeholder="رمز عبور" onkeydown="if(event.key==='Enter')lockSubmit()">
+    <input type="password" id="pass2" placeholder="تکرار رمز عبور" style="display:none" onkeydown="if(event.key==='Enter')lockSubmit()">
+    <button class="btn-in" id="lockBtn" onclick="lockSubmit()">ورود</button>
+    <button class="btn-cancel" id="lockCancel" onclick="hideLock()">انصراف</button>
+    <div class="hint" id="lockErr"></div>
   </div>
 </div>
 
@@ -537,6 +569,128 @@ function renderChart(r, list) {
   box.innerHTML = svg;
 }
 
+/* ---------- پشتیبان‌گیری و بازیابی ---------- */
+function exportBackup() {
+  const data = { app: 'hesabdari-personal', version: 1, exportedAt: new Date().toISOString(), transactions: txs };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hesabdari-backup-' + todayStr() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function isValidTx(t) {
+  return t && (t.type === 'in' || t.type === 'out') && typeof t.title === 'string' &&
+    Number(t.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.date || '');
+}
+
+function importBackup(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const list = Array.isArray(data) ? data : (data && data.transactions);
+      if (!Array.isArray(list) || !list.every(isValidTx)) throw new Error('invalid');
+      if (!confirm('داده‌های فعلی با داده‌های این پشتیبان جایگزین می‌شوند. ادامه بدهم؟')) return;
+      txs = list;
+      save();
+      render();
+      alert('بازیابی انجام شد: ' + list.length.toLocaleString('fa-IR') + ' تراکنش');
+    } catch (err) {
+      alert('فایل پشتیبان معتبر نیست');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- قفل با رمز عبور ---------- */
+const PASS_KEY = 'hesabdari-pass';
+let lockMode = 'login';
+
+function getPassRecord() {
+  try { return JSON.parse(localStorage.getItem(PASS_KEY) || 'null'); } catch (e) { return null; }
+}
+
+function randomSalt() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hashPass(pass, salt) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '|' + pass));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function showLock(mode) {
+  lockMode = mode;
+  document.getElementById('lockCancel').style.display = mode === 'setup' ? '' : 'none';
+  document.getElementById('pass1').value = '';
+  document.getElementById('pass2').value = '';
+  document.getElementById('lockErr').textContent = '';
+  const pass2 = document.getElementById('pass2');
+  if (mode === 'setup') {
+    document.getElementById('lockTitle').textContent = 'رمز جدید تعیین کن';
+    document.getElementById('lockDesc').textContent = 'این رمز برای ورود به برنامه است. اگر آن را فراموش کنی، راهی برای بازیابی‌اش نیست، پس پشتیبان هم بگیر.';
+    pass2.style.display = '';
+    document.getElementById('lockBtn').textContent = 'ذخیره رمز';
+  } else {
+    document.getElementById('lockTitle').textContent = 'ورود';
+    document.getElementById('lockDesc').textContent = '';
+    pass2.style.display = 'none';
+    document.getElementById('lockBtn').textContent = 'ورود';
+  }
+  document.getElementById('lock').classList.add('show');
+  setTimeout(() => document.getElementById('pass1').focus(), 50);
+}
+
+function hideLock() { document.getElementById('lock').classList.remove('show'); }
+
+async function lockSubmit() {
+  const p1 = document.getElementById('pass1').value;
+  const p2 = document.getElementById('pass2').value;
+  const err = document.getElementById('lockErr');
+
+  if (lockMode === 'setup') {
+    if (p1.length < 4) { err.textContent = 'رمز باید حداقل ۴ کاراکتر باشد'; return; }
+    if (p1 !== p2) { err.textContent = 'دو رمز یکسان نیستند'; return; }
+    const salt = randomSalt();
+    localStorage.setItem(PASS_KEY, JSON.stringify({ salt, hash: await hashPass(p1, salt) }));
+    document.getElementById('passBtn').textContent = 'تغییر رمز';
+    hideLock();
+    return;
+  }
+
+  const rec = getPassRecord();
+  if (rec && (await hashPass(p1, rec.salt)) === rec.hash) {
+    hideLock();
+  } else {
+    err.textContent = 'رمز اشتباه است';
+    document.getElementById('pass1').select();
+  }
+}
+
+function lockNow() { if (getPassRecord()) showLock('login'); }
+
+async function changePass() {
+  const rec = getPassRecord();
+  if (!rec) { showLock('setup'); return; }
+  const cur = prompt('رمز فعلی را وارد کن:');
+  if (cur === null) return;
+  if ((await hashPass(cur, rec.salt)) !== rec.hash) { alert('رمز فعلی اشتباه است'); return; }
+  const np = prompt('رمز جدید (حداقل ۴ کاراکتر):');
+  if (np === null) return;
+  if (np.length < 4) { alert('رمز باید حداقل ۴ کاراکتر باشد'); return; }
+  const salt = randomSalt();
+  localStorage.setItem(PASS_KEY, JSON.stringify({ salt, hash: await hashPass(np, salt) }));
+  alert('رمز تغییر کرد');
+}
+
 function show(name, btn) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('show'));
   document.getElementById('view-' + name).classList.add('show');
@@ -679,6 +833,8 @@ document.getElementById('mSel').onchange = render;
 document.getElementById('ySel').onchange = render;
 setupSearch();
 render();
+if (getPassRecord()) showLock('login');
+document.getElementById('passBtn').textContent = getPassRecord() ? 'تغییر رمز' : 'تعیین رمز';
 </script>
 </body>
 </html>
